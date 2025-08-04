@@ -1,0 +1,43 @@
+import path from 'path';
+import * as grpc from '@grpc/grpc-js';
+import { GrpcObject, ServiceClientConstructor } from "@grpc/grpc-js"
+import * as protoLoader from '@grpc/proto-loader';
+
+const packageDefinition = protoLoader.loadSync(path.join(__dirname, './a.proto'));
+
+const personProto = grpc.loadPackageDefinition(packageDefinition);
+
+const PERSONS = [
+    {
+        name: "karthik",
+        age: 19
+    },
+    {
+      name: "anush",
+      age: 19
+    },
+];
+
+//@ts-ignore
+function addPerson(call, callback) {
+  console.log(call)
+    let person = {
+      name: call.request.name,
+      age: call.request.age
+    }
+    PERSONS.push(person);
+    callback(null, person)
+}
+
+const server = new grpc.Server();
+
+// Cast to any to avoid type issues with the generated proto
+server.addService((personProto.AddressBookService as any).service, { addPerson: addPerson });
+
+server.bindAsync('0.0.0.0:50051', grpc.ServerCredentials.createInsecure(), (error, port) => {
+  if (error) {
+    console.error('Failed to bind server:', error);
+    return;
+  }
+  console.log(`gRPC server running on port ${port}`);
+});
